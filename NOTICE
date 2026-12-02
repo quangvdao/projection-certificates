@@ -1,6 +1,7 @@
-Aerie Projections
+Projection Certificates
 Copyright 2026 Quang Dao
 
-Extracted from CertifiedProjections, revision
+Derived from CertifiedProjections, revision
 7f02baa9036cab0dffb2b6728d622d90ec701c5d.
-Lean source files are unchanged from that revision.
+The Lean modules were renamed from CertifiedProjections.* to
+ProjectionCertificates.* and are developed separately from that revision.
