@@ -14,7 +14,7 @@ stage with c rows has
 and a stage modulo p collapses its input with probability at most (1/2)^c
 (`stage_collapse_le`).
 
-The certificate (see `scripts/README-fastbool.md` for the derivation):
+The certificate (see `scripts/fastbool-certificate.md` for the derivation):
 
 * `stage43`, `stage40`: finite laws on multiples of `UNIT`, one per width,
   whose distribution functions lie above `smallBallBound 3 (21/40) c` at every
@@ -539,6 +539,13 @@ theorem certificate :
   rw [eta, eventProbability_mulLaw_iidProd_four stage43 stage40 _ etaIndex h43 h40
     (by positivity) pair_sorted.pairwise, hD, collapseEps_eq]
   exact budget_of_nat _ _ _ (by positivity) budget
+
+/-! The certificate depends only on the standard axioms (no `native_decide`). -/
+open Lean in
+run_cmd do
+  let standard : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
+  for ax in ← collectAxioms ``certificate do
+    unless standard.contains ax do throwError "certificate depends on the axiom {{ax}}"
 
 end ProjectionCertificates.FastBool.{namespace}
 """

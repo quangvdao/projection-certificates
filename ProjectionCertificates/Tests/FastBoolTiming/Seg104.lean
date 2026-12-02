@@ -308,4 +308,11 @@ theorem certificate :
     (by positivity) pair_sorted.pairwise, hD, collapseEps_eq]
   exact budget_of_nat _ _ _ (by positivity) budget
 
+/-! The certificate depends only on the standard axioms (no `native_decide`). -/
+open Lean in
+run_cmd do
+  let standard : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
+  for ax in ← collectAxioms ``certificate do
+    unless standard.contains ax do throwError "certificate depends on the axiom {ax}"
+
 end ProjectionCertificates.FastBool.Seg104
