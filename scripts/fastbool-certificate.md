@@ -9,14 +9,15 @@ generated certificate file proves one theorem `certificate`.
 
 ## Geometry and the composition
 
-FastBool projects the source `S` with `g = 4` independent groups. Each group is
-a chain of five ternary stages with output widths `(43, 43, 43, 43, 40)`,
-computed modulo `p = 2^64 - 59`. The verifier reveals every final coordinate
-and accepts only if each group's centered integer energy is at most the honest
-cap `C`. The source threshold is `Q0 = (C + 1) / eta`.
+FastBool projects the fixed source `S` with `g = 4` independent groups. Each
+group is a chain of five stages with ideal i.i.d. ternary entries and output
+widths `(43, 43, 43, 43, 40)`. The model covers `p64 = 2^64 - 59` and
+`p128 = 2^128 - 1780711455`. The AES-CTR sampler is outside the model.
+The verifier reveals every final coordinate and accepts only if each group's
+centered squared norm is at most the honest cap `C`. The source threshold is
+`Q0 = ⌈(C + 1) / eta⌉`.
 
-The Aerie proof (`Aerie/NormCheck.lean`) supplies every step except the last
-two below, and the last two are short.
+The generic soundness proof uses the following four steps.
 
 1. One group runs as an integer chain together with a collapse flag, as in
    `BranchInvariant`. Stage `i` collapses its input with probability at most
@@ -34,6 +35,14 @@ two below, and the last two are short.
    `eps = 1 - (1 - 2^-43)^4 (1 - 2^-40)`.
 4. The groups use independent matrices on the same source, so
    `P(accept) <= (P(Z1...Z5 < eta) + eps)^4`.
+
+In [Soundness.lean](../ProjectionCertificates/FastBool/Soundness.lean),
+`chain_accept_le` proves step 3 and `projection_accept_le` proves step 4.
+Both assume that the thresholds satisfy `2 * (τ[i+1] - 1) < τ[i]`, that each
+stage satisfies `f[i] * (τ[i] - 1) ≤ (p - 1) / 2`, and that
+`z^2 ≤ C` implies `z < τ[5]` for every natural number `z`. They also assume
+the two CDF bounds from step 2, `C < Q0 * eta`, and centered squared source
+norm at least `Q0`.
 
 Aerie's `ComparisonData` does not fit FastBool: it has a branch law, a sum of
 `g` branches and a shared final stage. FastBool has no sum and no shared stage,
@@ -89,6 +98,57 @@ Soundness of these checks is proved in `GridCheck.lean`
 laws stay small.
 
 ## Results
+
+The [end-to-end theorems](../ProjectionCertificates/FastBool/Main.lean) apply
+to any chain shape for a source of length `n = 2^k` with `20 ≤ k ≤ 34`.
+
+- `fastbool_p64_sound` and `fastbool_p128_sound` combine the generic soundness
+  bound with `Seg58.certificate` and the parameter checks. They bound false
+  acceptance by at most `2^-136` when the centered squared source norm is at
+  least `Q0 k` and each stage's fan-in is at most the corresponding value in
+  the table below.
+- `fastbool_p64_complete` and `fastbool_p128_complete` use the order-20 moment
+  bound. The rejection probability is at most `2^-40` when the centered
+  squared source norm is at most `n`. Binary sources satisfy this hypothesis.
+- `fastbool_p64_lift` and `fastbool_p128_lift` prove `Q0 < p` and
+  `n Q0 < (p - Q0)^2`. The corresponding theorems `fastbool_p64_lift_real` and
+  `fastbool_p128_lift_real` prove `Q0 + √(n Q0) < p`. The lift inequalities
+  require only the range on `k`.
+
+`chainField_map_valMinAbs` identifies the law of the centered outputs of a
+chain in `ZMod p` with the law of the centered integer chain on the same source
+for any nonzero modulus `p`. The default build checks that this theorem and
+all eight end-to-end theorems depend only on the standard axioms.
+[FastBoolAxioms.lean](../ProjectionCertificates/Tests/FastBoolAxioms.lean)
+
+### Source thresholds
+
+The Seg58 threshold is `eta = 114569963854888960 / 2^45 ≈ 3256.274`.
+The cap `C(n)` and threshold `Q0(n) = ⌈(C(n) + 1) / eta⌉` are the same
+for both primes. The lift margin is `log2 p - log2(Q0 + √(n Q0))`.
+The overflow margin is the minimum of
+`log2(((p - 1) / 2) / (f[i] * (τ[i] - 1)))` over the five stages, using the
+listed fan-ins.
+
+| log2 n | C(n) | Q0(n) | log2 Q0 | fan-ins | lift margin p64 / p128 (bits) | overflow margin p64 / p128 (bits) |
+|---:|---:|---:|---:|---|---:|---:|
+| 20 | 111789273740375 | 34330423704 | 34.999 | 1024, 344, 344, 172, 172 | 29.0 / 93.0 | 24.7 / 88.7 |
+| 21 | 223578547480749 | 68660847407 | 35.999 | 2048, 344, 344, 172, 172 | 28.0 / 92.0 | 23.2 / 87.2 |
+| 22 | 447157094961498 | 137321694814 | 36.999 | 2048, 344, 344, 172, 344 | 27.0 / 91.0 | 22.7 / 86.7 |
+| 23 | 894314189922996 | 274643389628 | 37.999 | 4096, 344, 344, 172, 344 | 26.0 / 90.0 | 21.2 / 85.2 |
+| 24 | 1788628379845992 | 549286779255 | 38.999 | 4096, 688, 344, 172, 344 | 25.0 / 89.0 | 20.7 / 84.7 |
+| 25 | 3577256759691983 | 1098573558509 | 39.999 | 8192, 688, 344, 172, 344 | 24.0 / 88.0 | 19.2 / 83.2 |
+| 26 | 7154513519383966 | 2197147117018 | 40.999 | 8192, 688, 344, 344, 344 | 23.0 / 87.0 | 18.7 / 82.7 |
+| 27 | 14309027038767932 | 4394294234036 | 41.999 | 16384, 688, 344, 344, 344 | 22.0 / 86.0 | 17.2 / 81.2 |
+| 28 | 28618054077535863 | 8788588468071 | 42.999 | 16384, 1376, 344, 344, 344 | 21.0 / 85.0 | 16.7 / 80.7 |
+| 29 | 57236108155071725 | 17577176936142 | 43.999 | 32768, 1376, 344, 344, 344 | 20.0 / 84.0 | 15.2 / 79.2 |
+| 30 | 114472216310143449 | 35154353872283 | 44.999 | 32768, 1376, 688, 344, 344 | 19.0 / 83.0 | 14.7 / 78.7 |
+| 31 | 228944432620286897 | 70308707744565 | 45.999 | 65536, 1376, 688, 344, 344 | 18.0 / 82.0 | 13.2 / 77.2 |
+| 32 | 457888865240573794 | 140617415489129 | 46.999 | 65536, 2752, 688, 344, 344 | 17.0 / 81.0 | 12.7 / 76.7 |
+| 33 | 915777730481147587 | 281234830978258 | 47.999 | 131072, 2752, 688, 344, 344 | 16.0 / 80.0 | 11.2 / 75.2 |
+| 34 | 1831555460962295174 | 562469661956516 | 48.999 | 131072, 2752, 688, 344, 688 | 15.0 / 79.0 | 10.7 / 74.7 |
+
+### Comparison with the paper parameters
 
 `C = 14309027038767932` is the paper's honest cap for this geometry
 (`dense160-frontier.json`). It does not depend on `K` or `t`.

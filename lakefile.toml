@@ -1,6 +1,6 @@
 name = "ProjectionCertificates"
 lintDriver = "batteries/runLinter"
-defaultTargets = ["ProjectionCertificates.Tests.AerieAxioms", "ProjectionCertificates.Tests.AerieSpecConstants"]
+defaultTargets = ["ProjectionCertificates.Tests.AerieAxioms", "ProjectionCertificates.Tests.AerieSpecConstants", "ProjectionCertificates.Tests.FastBoolAxioms"]
 # Batch builds elaborate each file sequentially: Lake already runs one Lean
 # process per core, and asynchronous elaboration of a file with hundreds of small
 # declarations spends most of its time in the task scheduler.
